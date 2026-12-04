@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>高雄市立聯合醫院失智共照中心 - 聯絡我們</title>
   <style>
     body {
@@ -127,6 +128,11 @@
       background-color: #155d8b;
     }
 
+    .submit-button:disabled {
+      background-color: #999;
+      cursor: wait;
+    }
+
     .center {
       text-align: center;
     }
@@ -145,7 +151,7 @@
       <span class="separator">|</span>
       <a href="familycare.html">家屬支持團體<br>哪裡找</a>
       <span class="separator">|</span>
-      <a href="downloadcare.html">失智據點&醫事C據點<br>哪裡找</a>
+      <a href="downloadcare.html">失智據點&amp;醫事C據點<br>哪裡找</a>
       <span class="separator">|</span>
       <a href="link.html">相關資源連結</a>
       <span class="separator">|</span>
@@ -162,7 +168,7 @@
         <td>
           姓名：<input type="text" name="name" required><br>
           與失智患者關係：<select name="relation" class="short">
-            <option>請選擇</option>
+            <option value="">請選擇</option>
             <option>本人</option>
             <option>配偶</option>
             <option>子女</option>
@@ -179,20 +185,20 @@
           <label><input type="checkbox" name="contact_method" value="Email"> Email</label><br>
           <input type="email" name="email"><br>
           <label><input type="checkbox" name="contact_method" value="電話"> 電話</label>
-          <input type="text" name="phone number">
+          <input type="text" name="phone_number">
         </td>
       </tr>
 
       <tr>
         <th>失智症種類</th>
         <td>
-          <label><input type="checkbox" name="dementia type" value="阿茲海默">阿茲海默</label>
-          <label><input type="checkbox" name="dementia type" value="血管型">血管型</label>
-          <label><input type="checkbox" name="dementia type" value="額顳葉型">額顳葉型</label>
-          <label><input type="checkbox" name="dementia type" value="路易氏體型">路易氏體型</label>
-          <label><input type="checkbox" name="dementia type" value="混合型">混合型</label>
-          <label><input type="checkbox" name="dementia type" value="不詳">不詳</label>
-          <label><input type="checkbox" name="dementia type" value="其他">其他</label>
+          <label><input type="checkbox" name="dementia_type" value="阿茲海默">阿茲海默</label>
+          <label><input type="checkbox" name="dementia_type" value="血管型">血管型</label>
+          <label><input type="checkbox" name="dementia_type" value="額顳葉型">額顳葉型</label>
+          <label><input type="checkbox" name="dementia_type" value="路易氏體型">路易氏體型</label>
+          <label><input type="checkbox" name="dementia_type" value="混合型">混合型</label>
+          <label><input type="checkbox" name="dementia_type" value="不詳">不詳</label>
+          <label><input type="checkbox" name="dementia_type" value="其他">其他</label>
         </td>
       </tr>
 
@@ -219,21 +225,82 @@
     </table>
   </form>
 
-  <script src="https://cdn.emailjs.com/dist/email.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script>
-    (function() {
-      emailjs.init("P0_ADg-Nv1LIu71Fd");
-    })();
+    // ===== 只要改這三行 =====
+    var PUBLIC_KEY  = "abxLwI0XsRw9-tOdx";
+    var SERVICE_ID  = "service_kmuh51040";
+    var TEMPLATE_ID = "template_bifky6h";
+    // ========================
 
-    document.getElementById("contact-form").addEventListener("submit", function(e) {
+    emailjs.init({ publicKey: PUBLIC_KEY });
+
+    // 取得欄位的值，空白就回傳「未填」
+    function fieldValue(form, name) {
+      var el = form.elements.namedItem(name);
+      var v = el ? el.value.trim() : "";
+      return v || "未填";
+    }
+
+    // 把同名的勾選框合併成一行，例如「阿茲海默、血管型」
+    function checkedValues(form, name) {
+      var list = [];
+      form.querySelectorAll('input[name="' + name + '"]:checked').forEach(function (el) {
+        list.push(el.value);
+      });
+      return list.join("、") || "未填";
+    }
+
+    document.getElementById("contact-form").addEventListener("submit", function (e) {
       e.preventDefault();
+      var form = this;
 
-      emailjs.sendForm("service_4gy0epa", "template_smfq3n6", this)
-        .then(function() {
-          alert("訊息已成功寄出！");
-        }, function(error) {
-          alert("寄信失敗，請稍後再試");
+      // 聯繫方式至少勾一個，且勾了就要填對應欄位
+      var emailChecked = form.querySelector('input[name="contact_method"][value="Email"]').checked;
+      var phoneChecked = form.querySelector('input[name="contact_method"][value="電話"]').checked;
+
+      if (!emailChecked && !phoneChecked) {
+        alert("請至少勾選一種期望聯繫方式");
+        return;
+      }
+      if (emailChecked && fieldValue(form, "email") === "未填") {
+        alert("您勾選了 Email，請填寫 Email 地址");
+        return;
+      }
+      if (phoneChecked && fieldValue(form, "phone_number") === "未填") {
+        alert("您勾選了電話，請填寫電話號碼");
+        return;
+      }
+
+      var params = {
+        name:           fieldValue(form, "name"),
+        relation:       fieldValue(form, "relation"),
+        location:       fieldValue(form, "location"),
+        contact_method: checkedValues(form, "contact_method"),
+        email:          fieldValue(form, "email"),
+        phone_number:   fieldValue(form, "phone_number"),
+        dementia_type:  checkedValues(form, "dementia_type"),
+        yearsold:       fieldValue(form, "yearsold"),
+        others:         fieldValue(form, "others"),
+        message:        fieldValue(form, "message")
+      };
+
+      var btn = form.querySelector(".submit-button");
+      btn.disabled = true;
+      btn.textContent = "寄送中…";
+
+      emailjs.send(SERVICE_ID, TEMPLATE_ID, params)
+        .then(function () {
+          alert("訊息已成功寄出！我們會盡快與您聯繫，謝謝。");
+          form.reset();
+        })
+        .catch(function (error) {
+          alert("寄信失敗，請稍後再試（錯誤碼：" + (error.status || "未知") + "）");
           console.error("錯誤：", error);
+        })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = "送出";
         });
     });
   </script>
